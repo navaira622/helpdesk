@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} - {{ org_name }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-1 fw-bold" style="background:linear-gradient(120deg,#4f46e5,#db2777);-webkit-background-clip:text;background-clip:text;color:transparent">{{ code }}</div>
+  <p class="lead">{{ {403: "You don't have permission to view this page.", 404: "That page or ticket doesn't exist.", 400: "Bad request. Please go back and try again.", 413: "That file is too large (the limit is 5 MB)."}.get(code, message) }}</p>
+  <a href="/" class="btn btn-primary"><i class="bi bi-speedometer2 me-1"></i>Back to dashboard</a>
+</div>
+{% endblock %}

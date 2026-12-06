@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, priority_badge, category_chip, avatar, empty %}
+{% block title %}Tickets - {{ org_name }}{% endblock %}
+{% block content %}
+{% set cur_status = request.args.get('status', '') %}
+<div class="page-head">
+  <h3><i class="bi bi-ticket-perforated text-primary me-2"></i>{{ 'My tickets' if current_user.role == 'requester' else 'Tickets' }}</h3>
+  {% if current_user.role in ['requester', 'admin'] %}<a href="/tickets/new" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>New ticket</a>{% endif %}
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="chip {{ 'active' if not filtered }}" href="/tickets"><i class="bi bi-list-task"></i>All</a>
+  <a class="chip {{ 'active' if cur_status == 'open' and not request.args.get('assignee') }}" href="/tickets?status=open"><i class="bi bi-inbox"></i>Open</a>
+  <a class="chip {{ 'active' if cur_status == 'in_progress' }}" href="/tickets?status=in_progress"><i class="bi bi-arrow-repeat"></i>In progress</a>
+  <a class="chip {{ 'active' if cur_status == 'resolved' }}" href="/tickets?status=resolved"><i class="bi bi-check-circle"></i>Resolved</a>
+  <a class="chip {{ 'active' if request.args.get('overdue') == '1' }}" href="/tickets?overdue=1"><i class="bi bi-alarm"></i>Overdue</a>
+  {% if current_user.role != 'requester' %}<a class="chip {{ 'active' if request.args.get('assignee') == 'unassigned' }}" href="/tickets?assignee=unassigned&status=open"><i class="bi bi-person-plus"></i>Unassigned</a>{% endif %}
+</div>
+
+<form method="get" class="filter-bar mb-3">
+  <div class="row g-2">
+    <div class="col-md-4"><div class="input-icon"><i class="bi bi-search"></i><input class="form-control" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search title, description or ticket #"></div></div>
+    <div class="col-6 col-md-2"><select class="form-select" name="status">
+      <option value="">All statuses</option>
+      {% for s in STATUSES %}<option value="{{ s }}" {{ 'selected' if cur_status == s }}>{{ s|label }}</option>{% endfor %}
+    </select></div>
+    <div class="col-6 col-md-2"><select class="form-select" name="priority">
+      <option value="">All priorities</option>
+      {% for p in PRIORITIES %}<option value="{{ p }}" {{ 'selected' if request.args.get('priority') == p }}>{{ p|capitalize }}</option>{% endfor %}
+    </select></div>
+    <div class="col-6 col-md-2"><select class="form-select" name="category">
+      <option value="">All categories</option>
+      {% for c in CATEGORIES %}<option value="{{ c }}" {{ 'selected' if request.args.get('category') == c }}>{{ c|capitalize }}</option>{% endfor %}
+    </select></div>
+    {% if current_user.role != 'requester' %}
+    <div class="col-6 col-md-2"><select class="form-select" name="assignee">
+      <option value="">Any technician</option>
+      <option value="unassigned" {{ 'selected' if request.args.get('assignee') == 'unassigned' }}>Unassigned</option>
+      {% for u in technicians %}<option value="{{ u.id }}" {{ 'selected' if request.args.get('assignee') == u.id|string }}>{{ u.name }}</option>{% endfor %}
+    </select></div>
+    {% endif %}
+  </div>
+  <div class="row g-2 mt-1 align-items-center">
+    <div class="col-md-3"><select class="form-select form-select-sm" name="sort">
+      <option value="newest" {{ 'selected' if request.args.get('sort', 'newest') == 'newest' }}>Sort: newest first</option>
+      <option value="oldest" {{ 'selected' if request.args.get('sort') == 'oldest' }}>Sort: oldest first</option>
+      <option value="updated" {{ 'selected' if request.args.get('sort') == 'updated' }}>Sort: recently updated</option>
+      <option value="priority" {{ 'selected' if request.args.get('sort') == 'priority' }}>Sort: highest priority</option>
+    </select></div>
+    {% if request.args.get('overdue') == '1' %}<input type="hidden" name="overdue" value="1">{% endif %}
+    <div class="col-auto"><button class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Apply</button>
+      {% if filtered %}<a href="/tickets" class="btn btn-sm btn-outline-secondary">Clear</a>{% endif %}</div>
+    <div class="col text-end text-muted small">{{ pagination.total }} ticket{{ '' if pagination.total == 1 else 's' }}</div>
+  </div>
+</form>
+
+<div class="card"><div class="table-responsive">
+<table class="table table-hover">
+  <thead><tr><th>#</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th>
+    {% if current_user.role != 'requester' %}<th>Requester</th>{% endif %}<th>Technician</th><th>Created</th></tr></thead>
+  {% for t in tickets %}
+  <tr class="{{ 'overdue' if t.is_overdue }}">
+    <td class="text-muted">{{ t.id }}</td>
+    <td><a class="ticket-link" href="/tickets/{{ t.id }}">{{ t.title }}</a>{% if t.is_overdue %} <span class="pill pill-overdue"><i class="bi bi-alarm"></i>Overdue</span>{% endif %}</td>
+    <td>{{ category_chip(t.category) }}</td>
+    <td>{{ priority_badge(t.priority) }}</td>
+    <td>{{ status_badge(t.status) }}</td>
+    {% if current_user.role != 'requester' %}<td><span class="d-inline-flex align-items-center gap-2">{{ avatar(t.requester, 26) }}{{ t.requester.name }}</span></td>{% endif %}
+    <td>{% if t.technician %}<span class="d-inline-flex align-items-center gap-2">{{ avatar(t.technician, 26) }}{{ t.technician.name }}</span>{% else %}<span class="text-muted">-</span>{% endif %}</td>
+    <td class="text-muted small">{{ t.created_at|dt }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8">{{ empty('search', 'No tickets found.') }}</td></tr>
+  {% endfor %}
+</table></div></div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-3"><ul class="pagination justify-content-center">
+  <li class="page-item {{ 'disabled' if not pagination.has_prev }}"><a class="page-link" href="{{ url_for('tickets_list', page=pagination.prev_num or 1, **args) }}">Previous</a></li>
+  {% for p in range(1, pagination.pages + 1) %}
+  <li class="page-item {{ 'active' if p == pagination.page }}"><a class="page-link" href="{{ url_for('tickets_list', page=p, **args) }}">{{ p }}</a></li>
+  {% endfor %}
+  <li class="page-item {{ 'disabled' if not pagination.has_next }}"><a class="page-link" href="{{ url_for('tickets_list', page=pagination.next_num or pagination.pages, **args) }}">Next</a></li>
+</ul></nav>
+{% endif %}
+{% endblock %}

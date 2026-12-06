@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Settings - {{ org_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h3><i class="bi bi-gear text-primary me-2"></i>System settings</h3></div>
+<form method="post">
+  {{ csrf() }}
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card h-100"><div class="card-body p-4">
+        <div class="card-title-row"><i class="bi bi-building"></i>General</div>
+        <label class="form-label">Organisation / help desk name</label>
+        <input class="form-control mb-3" name="org_name" value="{{ s.org_name }}" maxlength="60" required>
+        <div class="form-check form-switch mb-1">
+          <input class="form-check-input" type="checkbox" role="switch" name="allow_registration" id="reg" {{ 'checked' if s.allow_registration == '1' }}>
+          <label class="form-check-label fw-semibold" for="reg">Allow self-registration</label>
+        </div>
+        <div class="form-text">When off, only administrators can create accounts and the "Create an account" link is hidden.</div>
+      </div></div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100"><div class="card-body p-4">
+        <div class="card-title-row"><i class="bi bi-alarm"></i>SLA targets (hours to resolve)</div>
+        <div class="row g-3">
+          {% for p in PRIORITIES|reverse %}
+          <div class="col-6">
+            <label class="form-label"><span class="pill pr-{{ p }}">{{ p|capitalize }}</span></label>
+            <div class="input-group"><input class="form-control" type="number" min="1" max="720" name="sla_{{ p }}" value="{{ s['sla_' ~ p] }}" required><span class="input-group-text">hours</span></div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="form-text mt-3">A ticket counts as overdue once its age passes the target for its priority. Changes apply to all tickets straight away.</div>
+      </div></div>
+    </div>
+  </div>
+  <div class="mt-4"><button class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Save settings</button></div>
+</form>
+{% endblock %}

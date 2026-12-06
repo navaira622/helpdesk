@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Notifications - {{ org_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h3><i class="bi bi-bell text-primary me-2"></i>Notifications</h3>
+  {% if unread_count %}<form method="post" action="/notifications/read-all" class="m-0"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn btn-outline-primary btn-sm"><i class="bi bi-check2-all me-1"></i>Mark all as read</button></form>{% endif %}
+</div>
+<div class="card" style="overflow:hidden">
+  {% for n in items %}
+  <a class="note-item {{ 'unread' if not n.is_read }}" href="/notifications/{{ n.id }}/go" style="padding:.9rem 1.1rem">
+    <span class="ico"><i class="bi bi-{{ 'bell-fill' if not n.is_read else 'bell' }}"></i></span>
+    <span class="flex-grow-1">{{ n.message }}</span>
+    <span class="text-muted small text-nowrap">{{ n.created_at|ago }}</span>
+  </a>
+  {% else %}{{ empty('bell-slash', "Nothing here yet. You'll be notified when tickets are assigned or updated.") }}{% endfor %}
+</div>
+{% endblock %}

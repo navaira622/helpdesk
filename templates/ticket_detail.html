@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, priority_badge, category_chip, avatar, csrf, stars %}
+{% block title %}Ticket #{{ t.id }} - {{ org_name }}{% endblock %}
+{% block content %}
+{% set ICONS = {'Ticket created':'plus-circle','Troubleshooting step':'wrench-adjustable','Comment':'chat-left-text','Attachment added':'paperclip'} %}
+<a href="/tickets" class="small"><i class="bi bi-arrow-left"></i> Back to tickets</a>
+<div class="page-head mt-2">
+  <div>
+    <div class="text-muted small">Ticket #{{ t.id }}</div>
+    <h3>{{ t.title }}</h3>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    {{ status_badge(t.status) }} {{ priority_badge(t.priority) }}
+    {% if t.is_overdue %}<span class="pill pill-overdue"><i class="bi bi-alarm"></i>Overdue</span>{% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-card-text"></i>Description</div>
+      <p class="pre-wrap mb-0">{{ t.description }}</p>
+    </div></div>
+
+    {% if t.attachments %}
+    <div class="card mb-3"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-paperclip"></i>Attachments ({{ t.attachments|length }})</div>
+      <div class="row g-2">
+        {% for a in t.attachments %}
+        <div class="col-md-6"><a class="attach" href="/attachments/{{ a.id }}">
+          {% if a.is_image %}<img src="/attachments/{{ a.id }}?inline=1" alt="">{% else %}<span class="cat-ico cat-software" style="width:44px;height:44px;font-size:1.2rem"><i class="bi bi-file-earmark-arrow-down"></i></span>{% endif %}
+          <span class="text-truncate"><span class="d-block text-truncate fw-semibold small">{{ a.filename }}</span><span class="text-muted" style="font-size:.75rem">{{ a.size|filesize }} &middot; {{ a.user.name }}</span></span>
+        </a></div>
+        {% endfor %}
+      </div>
+    </div></div>
+    {% endif %}
+
+    {% if t.resolution %}
+    <div class="card mb-3" style="border-left:5px solid #10b981"><div class="card-body">
+      <div class="card-title-row" style="color:#059669"><i class="bi bi-check-circle" style="color:#059669"></i>Resolution</div>
+      <p class="pre-wrap mb-2">{{ t.resolution }}</p>
+      {% if t.resolved_at %}<div class="small text-muted">Resolved {{ t.resolved_at|dt }} &middot; took {{ t.resolution_hours|hours }} &middot;
+        {{ 'within' if t.met_sla else 'outside' }} the {{ sla_hours(t.priority) }}h target</div>{% endif %}
+    </div></div>
+    {% endif %}
+
+    {% if t.rating %}
+    <div class="card mb-3" style="border-left:5px solid #f59e0b"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-emoji-smile" style="color:#f59e0b"></i>Requester feedback</div>
+      <div class="fs-5">{{ stars(t.rating) }} <span class="small text-muted">{{ t.rating }}/5</span></div>
+      {% if t.feedback %}<p class="pre-wrap mb-0 mt-1">{{ t.feedback }}</p>{% endif %}
+    </div></div>
+    {% endif %}
+
+    {% if can_rate %}
+    <div class="card mb-3" style="border: 2px dashed #f59e0b"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-star" style="color:#f59e0b"></i>{{ 'Update your rating' if t.rating else 'How did we do?' }}</div>
+      <form method="post" action="/tickets/{{ t.id }}/rate">
+        {{ csrf() }}
+        <div class="stars mb-2">
+          {% for i in [5, 4, 3, 2, 1] %}<input type="radio" name="rating" id="r{{ i }}" value="{{ i }}" {{ 'checked' if t.rating == i }}><label for="r{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">&#9733;</label>{% endfor %}
+        </div>
+        <textarea class="form-control mb-2" name="feedback" rows="2" placeholder="Anything we could do better? (optional)">{{ t.feedback or '' }}</textarea>
+        <button class="btn btn-sm btn-primary">Send feedback</button>
+      </form>
+    </div></div>
+    {% endif %}
+
+    <div class="card"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-clock-history"></i>Ticket history</div>
+      <div class="timeline">
+        {% for h in history %}
+        {% set kind = 'created' if h.action == 'Ticket created' else ('step' if h.action == 'Troubleshooting step' else ('comment' if h.action == 'Comment' else ('file' if h.action == 'Attachment added' else ('assign' if h.action.startswith(('Assigned', 'Reassigned')) else ('priority' if h.action.startswith('Priority') else ('rate' if h.action.startswith('Rated') else 'status')))))) %}
+        {% set ico = {'created':'plus-circle','step':'wrench-adjustable','comment':'chat-left-text','file':'paperclip','assign':'person-check','priority':'lightning-charge','rate':'star-fill','status':'arrow-repeat'}[kind] %}
+        <div class="tl-item">
+          <span class="tl-dot tl-{{ 'status' if kind == 'status' else kind }}"><i class="bi bi-{{ ico }}"></i></span>
+          <div class="tl-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2"><b>{{ h.action }}</b><span class="text-muted small">{{ h.timestamp|dt }}</span></div>
+            <div class="small text-muted">by {{ h.user.name }} ({{ h.user.role }})</div>
+            {% if h.notes %}<div class="pre-wrap mt-1">{{ h.notes }}</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div></div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-info-circle"></i>Details</div>
+      <div class="meta-row"><span class="k">Category</span><span>{{ category_chip(t.category) }}</span></div>
+      <div class="meta-row"><span class="k">Requester</span><span class="d-inline-flex align-items-center gap-2">{{ avatar(t.requester, 24) }}{{ t.requester.name }}</span></div>
+      <div class="meta-row"><span class="k">Technician</span>{% if t.technician %}<span class="d-inline-flex align-items-center gap-2">{{ avatar(t.technician, 24) }}{{ t.technician.name }}</span>{% else %}<span class="text-muted">Not assigned</span>{% endif %}</div>
+      <div class="meta-row"><span class="k">Created</span><span>{{ t.created_at|dt }}</span></div>
+      <div class="meta-row"><span class="k">Updated</span><span>{{ t.updated_at|dt }}</span></div>
+      {% if t.closed_at %}<div class="meta-row"><span class="k">Finished</span><span>{{ t.closed_at|dt }}</span></div>{% endif %}
+      {% if t.is_active or t.resolved_at %}
+      <div class="mt-3">
+        <div class="d-flex justify-content-between small mb-1"><span class="k text-muted">SLA ({{ sla_hours(t.priority) }}h target)</span>
+          <span class="{{ 'text-danger fw-bold' if t.is_overdue }}">{{ 'Overdue' if t.is_overdue else (t.sla_percent ~ '% used') }}</span></div>
+        <div class="sla-track"><div class="sla-fill {{ 'sla-bad' if t.sla_percent >= 100 else ('sla-warn' if t.sla_percent >= 70 else 'sla-ok') }}" style="width: {{ t.sla_percent }}%"></div></div>
+        <div class="small text-muted mt-1">Due {{ t.sla_due|dt }}</div>
+      </div>
+      {% endif %}
+    </div></div>
+
+    {% if t.status in ['open', 'assigned', 'in_progress'] %}
+      {% if current_user.role == 'admin' %}
+      <div class="card mb-3"><div class="card-body">
+        <div class="card-title-row"><i class="bi bi-person-check"></i>{{ 'Reassign' if t.technician else 'Assign' }} technician</div>
+        <form method="post" action="/tickets/{{ t.id }}/assign">
+          {{ csrf() }}
+          <select class="form-select mb-2" name="technician_id" required>
+            <option value="">Choose technician...</option>
+            {% for u in technicians %}<option value="{{ u.id }}" {{ 'selected' if t.technician_id == u.id }}>{{ u.name }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-sm btn-primary">{{ 'Reassign' if t.technician else 'Assign' }}</button>
+        </form>
+        <form method="post" action="/tickets/{{ t.id }}/assign" class="mt-2">{{ csrf() }}<input type="hidden" name="auto" value="1">
+          <button class="btn btn-sm btn-outline-primary"><i class="bi bi-lightning-charge me-1"></i>Auto-assign to least busy</button></form>
+        {% if not technicians %}<div class="small text-muted mt-2">No technicians yet. Create one under Users.</div>{% endif %}
+      </div></div>
+      {% elif current_user.role == 'technician' and not t.technician %}
+      <div class="card mb-3"><div class="card-body">
+        <div class="card-title-row"><i class="bi bi-inbox"></i>Unassigned ticket</div>
+        <form method="post" action="/tickets/{{ t.id }}/assign">{{ csrf() }}
+          <button class="btn btn-primary w-100"><i class="bi bi-hand-index-thumb me-1"></i>Assign to me</button></form>
+      </div></div>
+      {% endif %}
+    {% endif %}
+
+    {% if allowed %}
+    <div class="card mb-3"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-arrow-repeat"></i>Update status</div>
+      <form method="post" action="/tickets/{{ t.id }}/status">
+        {{ csrf() }}
+        <select class="form-select mb-2" name="new_status" required>
+          {% for s in allowed %}
+          <option value="{{ s }}">{% if s == 'closed' %}Close ticket{% elif s == 'cancelled' %}Cancel ticket{% elif s in ['in_progress', 'open'] and t.status in ['resolved', 'closed', 'cancelled'] %}Reopen ticket{% else %}{{ s|label }}{% endif %}</option>
+          {% endfor %}
+        </select>
+        <textarea class="form-control mb-2" name="notes" rows="3" placeholder="Resolution details / reason / notes"></textarea>
+        <div class="form-text mb-2">Required when resolving, cancelling or reopening.</div>
+        <button class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i>Update</button>
+      </form>
+    </div></div>
+    {% endif %}
+
+    {% if can_work and t.is_active %}
+    <div class="card mb-3"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-lightning-charge"></i>Change priority</div>
+      <form method="post" action="/tickets/{{ t.id }}/priority" class="d-flex gap-2">
+        {{ csrf() }}
+        <select class="form-select form-select-sm" name="priority">
+          {% for p in PRIORITIES %}<option value="{{ p }}" {{ 'selected' if t.priority == p }}>{{ p|capitalize }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-primary">Set</button>
+      </form>
+    </div></div>
+    {% endif %}
+
+    {% if t.status not in ['closed', 'cancelled'] %}
+    <div class="card"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-chat-left-text"></i>{{ 'Troubleshooting step / comment' if can_work else 'Add a comment' }}</div>
+      <form method="post" action="/tickets/{{ t.id }}/note" enctype="multipart/form-data">
+        {{ csrf() }}
+        {% if can_work %}
+        <select class="form-select form-select-sm mb-2" name="kind">
+          <option value="troubleshooting">Troubleshooting step</option>
+          <option value="comment">Comment</option>
+        </select>
+        {% endif %}
+        <textarea class="form-control mb-2" name="notes" rows="3"
+          placeholder="{{ 'What did you check or try?' if can_work else 'Add more information for the technician' }}"></textarea>
+        <input class="form-control form-control-sm mb-2" type="file" name="attachment" title="Attach a file (max 5 MB)">
+        <button class="btn btn-sm btn-primary"><i class="bi bi-send me-1"></i>Add to history</button>
+      </form>
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import priority_badge, status_badge, stat_card, stars, empty %}
+{% block title %}Reports - {{ org_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h3><i class="bi bi-graph-up text-primary me-2"></i>Support performance</h3>
+  <div class="d-flex gap-2"><button class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+    <a href="/reports/export.csv" class="btn btn-outline-primary btn-sm"><i class="bi bi-download me-1"></i>Export CSV</a></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3 col-xl-2">{{ stat_card('Total tickets', r.total, 'ticket-perforated', 'indigo') }}</div>
+  <div class="col-6 col-lg-3 col-xl-2">{{ stat_card('Active', r.active, 'arrow-repeat', 'cyan') }}</div>
+  <div class="col-6 col-lg-3 col-xl-2">{{ stat_card('Unassigned', r.unassigned, 'inbox', 'amber') }}</div>
+  <div class="col-6 col-lg-3 col-xl-2">{{ stat_card('Overdue', r.overdue, 'alarm', 'rose' if r.overdue else 'slate') }}</div>
+  <div class="col-6 col-lg-6 col-xl-2">{{ stat_card('Avg. resolution', r.avg_hours|hours, 'hourglass-split', 'violet') }}</div>
+  <div class="col-6 col-lg-6 col-xl-2">{{ stat_card('Within SLA', (r.sla_pct ~ '%') if r.sla_pct is not none else '-', 'check2-circle', 'green') }}</div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body"><div class="card-title-row"><i class="bi bi-pie-chart"></i>By status</div><div class="chart-box"><canvas id="cStatus"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body"><div class="card-title-row"><i class="bi bi-diagram-3"></i>By category</div><div class="chart-box"><canvas id="cCategory"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body"><div class="card-title-row"><i class="bi bi-bar-chart-line"></i>By priority</div><div class="chart-box"><canvas id="cPriority"></canvas></div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body"><div class="card-title-row"><i class="bi bi-calendar3"></i>Tickets created, last 7 days</div><div class="chart-box"><canvas id="cDays"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body text-center d-flex flex-column justify-content-center">
+    <div class="card-title-row justify-content-center"><i class="bi bi-emoji-smile"></i>Customer satisfaction</div>
+    {% if r.avg_rating %}<div class="display-4 fw-bold">{{ r.avg_rating }}<span class="fs-5 text-muted">/5</span></div>
+    <div class="fs-4">{{ stars(r.avg_rating|round|int) }}</div><div class="small text-muted">from {{ r.rating_count }} rating{{ '' if r.rating_count == 1 else 's' }}</div>
+    {% else %}<div class="text-muted">No ratings yet.<br>Requesters can rate resolved tickets.</div>{% endif %}
+  </div></div></div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <div class="card-title-row"><i class="bi bi-wrench-adjustable"></i>Technician performance</div>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Technician</th><th class="text-center">Assigned</th><th class="text-center">Active</th><th class="text-center">Resolved</th><th>Avg. resolution</th><th>Within SLA</th><th>Rating</th></tr></thead>
+    {% for p in r.per_tech %}
+    <tr><td class="fw-semibold">{{ p.name }}</td><td class="text-center">{{ p.assigned }}</td><td class="text-center">{{ p.active }}</td>
+      <td class="text-center">{{ p.resolved }}</td><td>{{ p.avg_hours|hours }}</td>
+      <td>{% if p.sla_pct is not none %}<span class="pill {{ 'st-resolved' if p.sla_pct >= 80 else ('pr-medium' if p.sla_pct >= 50 else 'st-cancelled') }}">{{ p.sla_pct }}%</span>{% else %}-{% endif %}</td>
+      <td>{% if p.rating %}{{ stars(p.rating|round|int) }} <span class="small text-muted">{{ p.rating }}</span>{% else %}-{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7">{{ empty('people', 'No technicians yet.') }}</td></tr>{% endfor %}
+  </table></div>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <div class="card-title-row"><i class="bi bi-alarm"></i>Overdue tickets</div>
+  {% if r.overdue_list %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>#</th><th>Title</th><th>Priority</th><th>Status</th><th>Technician</th><th>SLA was due</th></tr></thead>
+    {% for t in r.overdue_list %}
+    <tr class="overdue"><td>{{ t.id }}</td><td><a class="ticket-link" href="/tickets/{{ t.id }}">{{ t.title }}</a></td><td>{{ priority_badge(t.priority) }}</td>
+      <td>{{ status_badge(t.status) }}</td><td>{{ t.technician.name if t.technician else '-' }}</td><td class="text-danger">{{ t.sla_due|dt }}</td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}{{ empty('emoji-smile', 'No overdue tickets. Nice work!') }}{% endif %}
+  <div class="small text-muted mt-2">SLA targets: {% for p in PRIORITIES|reverse %}{{ p|capitalize }} {{ sla_hours(p) }}h{{ ', ' if not loop.last }}{% endfor %}. <a href="/admin/settings">Change</a></div>
+</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var donut = function (id, labels, data, colors) {
+    hdChart(id, {type: 'doughnut', data: {labels: labels, datasets: [{data: data, backgroundColor: colors, borderWidth: 0}]},
+      options: {cutout: '62%', plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, usePointStyle: true}}}}});
+  };
+  donut('cStatus', {{ STATUSES|map('label')|list|tojson }}, {{ r.by_status.values()|list|tojson }}, ['#94a3b8', '#06b6d4', '#4f46e5', '#10b981', '#475569', '#f43f5e']);
+  donut('cCategory', {{ CATEGORIES|map('label')|list|tojson }}, {{ r.by_category.values()|list|tojson }}, ['#06b6d4', '#f59e0b', '#8b5cf6', '#ec4899']);
+  hdChart('cPriority', {type: 'bar', data: {labels: {{ PRIORITIES|map('label')|list|tojson }},
+    datasets: [{data: {{ r.by_priority.values()|list|tojson }}, backgroundColor: ['#10b981', '#f59e0b', '#f97316', '#e11d48'], borderRadius: 8}]},
+    options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+  hdChart('cDays', {type: 'line', data: {labels: {{ r.per_day|map('first')|list|tojson }},
+    datasets: [{label: 'Tickets', data: {{ r.per_day|map('last')|list|tojson }}, borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,.18)', fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: '#7c3aed'}]},
+    options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+</script>
+{% endblock %}

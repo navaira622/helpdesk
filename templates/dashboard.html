@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, priority_badge, category_chip, stat_card, avatar, empty, stars %}
+{% block title %}Dashboard - {{ org_name }}{% endblock %}
+{% block content %}
+<div class="hero mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3" style="position:relative;z-index:1">
+    <div>
+      <div class="opacity-75 small">{{ current_user.role|capitalize }} dashboard</div>
+      <h2 class="fw-bold mb-1">Hello, {{ current_user.name.split()[0] }} 👋</h2>
+      <div class="opacity-75">
+        {% if current_user.role == 'requester' %}You have {{ stats.active }} active ticket{{ '' if stats.active == 1 else 's' }}.
+        {% elif current_user.role == 'technician' %}{{ my_active|length }} ticket{{ '' if my_active|length == 1 else 's' }} on your plate and {{ unassigned }} waiting in the queue.
+        {% else %}{{ stats.active }} active ticket{{ '' if stats.active == 1 else 's' }}, {{ unassigned }} unassigned, {{ stats.overdue }} overdue.{% endif %}
+      </div>
+    </div>
+    {% if current_user.role in ['requester', 'admin'] %}<a href="/tickets/new" class="btn btn-light btn-lg"><i class="bi bi-plus-circle me-1"></i>New ticket</a>
+    {% elif current_user.role == 'technician' %}<a href="/tickets?assignee=unassigned&status=open" class="btn btn-light btn-lg"><i class="bi bi-inbox me-1"></i>Open the queue</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">{{ stat_card('Total tickets' if current_user.role != 'requester' else 'My tickets', stats.total, 'ticket-perforated', 'indigo', '/tickets') }}</div>
+  <div class="col-6 col-xl-3">{{ stat_card('Active', stats.active, 'arrow-repeat', 'cyan', '/tickets?status=in_progress') }}</div>
+  <div class="col-6 col-xl-3">{{ stat_card('Overdue (past SLA)', stats.overdue, 'alarm', 'rose' if stats.overdue else 'slate', '/tickets?overdue=1') }}</div>
+  <div class="col-6 col-xl-3">
+    {% if current_user.role == 'requester' %}{{ stat_card('Resolved / closed', stats.by_status.resolved + stats.by_status.closed, 'check2-circle', 'green', '/tickets?status=resolved') }}
+    {% else %}{{ stat_card('Unassigned queue', unassigned, 'inbox', 'amber', '/tickets?assignee=unassigned&status=open') }}{% endif %}
+  </div>
+</div>
+
+{% if current_user.role == 'technician' %}
+<div class="card mb-4"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="card-title-row mb-0"><i class="bi bi-wrench-adjustable"></i>My active tickets</div>
+    <div class="small text-muted">Resolved so far: <b>{{ my_resolved }}</b>{% if my_rating %} &middot; Rating: <b>{{ my_rating }}</b>/5 {{ stars(my_rating|round|int) }}{% endif %}</div>
+  </div>
+  {% if my_active %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>#</th><th>Title</th><th>Priority</th><th>Status</th><th>SLA due</th></tr></thead>
+    {% for t in my_active %}
+    <tr class="{{ 'overdue' if t.is_overdue }}">
+      <td>{{ t.id }}</td><td><a class="ticket-link" href="/tickets/{{ t.id }}">{{ t.title }}</a></td>
+      <td>{{ priority_badge(t.priority) }}</td><td>{{ status_badge(t.status) }}</td>
+      <td class="{{ 'text-danger fw-semibold' if t.is_overdue }}">{{ t.sla_due|dt }}</td>
+    </tr>{% endfor %}
+  </table></div>
+  {% else %}{{ empty('emoji-smile', 'Nothing assigned to you right now. Grab something from the queue!') }}{% endif %}
+</div></div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="card-title-row"><i class="bi bi-pie-chart"></i>By status</div>
+    <div class="chart-box"><canvas id="cStatus"></canvas></div>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="card-title-row"><i class="bi bi-bar-chart-line"></i>By priority</div>
+    <div class="chart-box"><canvas id="cPriority"></canvas></div>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="card-title-row"><i class="bi bi-diagram-3"></i>By category</div>
+    <div class="chart-box"><canvas id="cCategory"></canvas></div>
+  </div></div></div>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="card-title-row mb-0"><i class="bi bi-clock-history"></i>Recent activity</div><a href="/tickets" class="small">View all</a></div>
+  <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>#</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead>
+    {% for t in recent %}
+    <tr><td>{{ t.id }}</td><td><a class="ticket-link" href="/tickets/{{ t.id }}">{{ t.title }}</a></td>
+      <td>{{ category_chip(t.category) }}</td><td>{{ priority_badge(t.priority) }}</td>
+      <td>{{ status_badge(t.status) }}</td><td class="text-muted small">{{ t.updated_at|ago }}</td></tr>
+    {% else %}<tr><td colspan="6">{{ empty('inbox', 'No tickets yet.') }}</td></tr>{% endfor %}
+  </table></div>
+</div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var donut = function (id, labels, data, colors) {
+    hdChart(id, {type: 'doughnut', data: {labels: labels, datasets: [{data: data, backgroundColor: colors, borderWidth: 0}]},
+      options: {cutout: '62%', plugins: {legend: {position: 'bottom', labels: {boxWidth: 10, usePointStyle: true}}}}});
+  };
+  donut('cStatus', {{ STATUSES|map('label')|list|tojson }}, {{ stats.by_status.values()|list|tojson }},
+        ['#94a3b8', '#06b6d4', '#4f46e5', '#10b981', '#475569', '#f43f5e']);
+  donut('cCategory', {{ CATEGORIES|map('label')|list|tojson }}, {{ stats.by_category.values()|list|tojson }},
+        ['#06b6d4', '#f59e0b', '#8b5cf6', '#ec4899']);
+  hdChart('cPriority', {type: 'bar', data: {labels: {{ PRIORITIES|map('label')|list|tojson }},
+    datasets: [{data: {{ stats.by_priority.values()|list|tojson }}, backgroundColor: ['#10b981', '#f59e0b', '#f97316', '#e11d48'], borderRadius: 8}]},
+    options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, ticks: {precision: 0}}}}});
+</script>
+{% endblock %}

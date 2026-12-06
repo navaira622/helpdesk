@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}New Ticket - {{ org_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h3><i class="bi bi-plus-circle text-primary me-2"></i>Submit a ticket</h3></div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card"><div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data">
+        {{ csrf() }}
+        <label class="form-label">Title</label>
+        <input class="form-control mb-3" name="title" maxlength="200" placeholder="Short summary, e.g. Cannot connect to Wi-Fi" required>
+        <label class="form-label">Describe the problem</label>
+        <textarea class="form-control mb-3" name="description" rows="5" placeholder="What happened? When did it start? What have you already tried?" required></textarea>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Category</label>
+            <select class="form-select" name="category">
+              <option value="network">Network (Wi-Fi, VPN, internet)</option>
+              <option value="hardware">Hardware (PC, printer, devices)</option>
+              <option value="software">Software (install, errors)</option>
+              <option value="account">Account (password, access)</option>
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Priority</label>
+            <select class="form-select" name="priority">
+              {% for p in PRIORITIES %}<option value="{{ p }}" {% if p == 'medium' %}selected{% endif %}>{{ p|capitalize }} - target {{ sla_hours(p) }}h</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <label class="form-label"><i class="bi bi-paperclip"></i> Attachment <span class="text-muted fw-normal">(optional, screenshot or log, max 5 MB)</span></label>
+        <input class="form-control mb-4" type="file" name="attachment" accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.log,.csv,.zip,.doc,.docx,.xls,.xlsx">
+        <button class="btn btn-primary px-4"><i class="bi bi-send me-1"></i>Submit ticket</button>
+        <a href="/tickets" class="btn btn-link">Cancel</a>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <div class="card-title-row"><i class="bi bi-lightbulb"></i>Choosing a priority</div>
+      <ul class="list-unstyled small mb-0">
+        <li class="mb-2"><span class="pill pr-critical">Critical</span> Nobody can work, or a security risk.</li>
+        <li class="mb-2"><span class="pill pr-high">High</span> You cannot work, no workaround.</li>
+        <li class="mb-2"><span class="pill pr-medium">Medium</span> Something is broken but you can carry on.</li>
+        <li><span class="pill pr-low">Low</span> Questions and small requests.</li>
+      </ul>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

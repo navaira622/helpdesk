@@ -1,0 +1,13 @@
+services:
+  helpdesk:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      # set your own secret before any real use
+      HELPDESK_SECRET: "change-me-to-a-long-random-string"
+    volumes:
+      - helpdesk-data:/data
+    restart: unless-stopped
+volumes:
+  helpdesk-data:

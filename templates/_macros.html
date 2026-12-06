@@ -1,0 +1,45 @@
+{% set STATUS_ICON = {'open':'inbox','assigned':'person-check','in_progress':'arrow-repeat','resolved':'check-circle','closed':'lock','cancelled':'x-circle'} %}
+{% set PRIORITY_ICON = {'low':'arrow-down','medium':'dash-lg','high':'arrow-up','critical':'exclamation-triangle-fill'} %}
+{% set CAT_ICON = {'network':'wifi','hardware':'pc-display','software':'window-stack','account':'person-lock'} %}
+
+{% macro status_badge(s) -%}
+<span class="pill st-{{ s }}"><i class="bi bi-{{ STATUS_ICON[s] }}"></i>{{ s|label }}</span>
+{%- endmacro %}
+
+{% macro priority_badge(p) -%}
+<span class="pill pr-{{ p }}"><i class="bi bi-{{ PRIORITY_ICON[p] }}"></i>{{ p|label }}</span>
+{%- endmacro %}
+
+{% macro category_chip(c) -%}
+<span class="cat-chip"><span class="cat-ico cat-{{ c }}"><i class="bi bi-{{ CAT_ICON[c] }}"></i></span>{{ c|label }}</span>
+{%- endmacro %}
+
+{% macro avatar(u, size=34) -%}
+<span class="avatar" style="--s:{{ size }}px;background:{{ u.id|avatar_color }}" title="{{ u.name }}">{{ u.name|initials }}</span>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro stat_card(label, value, icon, grad, href=None) -%}
+{% if href %}<a href="{{ href }}" class="stat-card g-{{ grad }}">{% else %}<div class="stat-card g-{{ grad }}">{% endif %}
+  <div class="label">{{ label }}</div>
+  <div class="num">{{ value }}</div>
+  <i class="bi bi-{{ icon }} bg-ico"></i>
+{% if href %}</a>{% else %}</div>{% endif %}
+{%- endmacro %}
+
+{% macro stars(n) -%}
+<span class="star-show">{% for i in range(1, 6) %}<i class="bi bi-star{{ '-fill' if n and i <= n else '' }}"></i>{% endfor %}</span>
+{%- endmacro %}
+
+{% macro bar(label, value, total, color='#4f46e5') -%}
+{% set pct = (100 * value / total)|round|int if total else 0 -%}
+<div class="mb-2">
+  <div class="d-flex justify-content-between small"><span>{{ label }}</span><span class="text-muted">{{ value }}</span></div>
+  <div class="progress" style="height: 8px;"><div class="progress-bar" style="width: {{ pct }}%; background: {{ color }}"></div></div>
+</div>
+{%- endmacro %}
+
+{% macro empty(icon, text) -%}
+<div class="empty"><i class="bi bi-{{ icon }}"></i>{{ text }}</div>
+{%- endmacro %}
