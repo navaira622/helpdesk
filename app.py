@@ -1017,6 +1017,12 @@ def get_other_user(user_id):
     return u
 
 
+def stranded_tickets(user):
+    """Active tickets still assigned to a user (used to warn the admin after a role change / deactivation)."""
+    return Ticket.query.filter(Ticket.technician_id == user.id,
+                               Ticket.status.in_(ACTIVE_STATUSES)).count()
+
+
 @app.route("/admin/users/<int:user_id>/role", methods=["POST"])
 @role_required("admin")
 def change_role(user_id):
@@ -1030,6 +1036,9 @@ def change_role(user_id):
         u.role = role
         db.session.commit()
         flash(f"{u.name} is now a {role}", "success")
+        left = stranded_tickets(u) if role != "technician" else 0
+        if left:
+            flash(f"{u.name} still has {left} active ticket(s) assigned. Please reassign them.", "warning")
     return redirect(url_for("admin_users"))
 
 
@@ -1043,6 +1052,9 @@ def toggle_user(user_id):
         u.active = not u.active
         db.session.commit()
         flash(f"{u.name} was {'activated' if u.active else 'deactivated'}", "success")
+        left = stranded_tickets(u) if not u.active else 0
+        if left:
+            flash(f"{u.name} still has {left} active ticket(s) assigned. Please reassign them.", "warning")
     return redirect(url_for("admin_users"))
 
 
