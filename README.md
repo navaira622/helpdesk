@@ -40,7 +40,6 @@ pip install playwright
 playwright install chromium
 python capture_screenshots.py
 ```
-
 ## Logins
 
 | Role | Email | Password |
