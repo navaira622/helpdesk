@@ -1,11 +1,11 @@
 # IT Help Desk and Ticket Management System
 
-Semester project: IT Help Desk and Ticket Management System.
+project: IT Help Desk and Ticket Management System.
 
 A web-based help desk where users report IT problems (network, hardware, software, account), technicians
 work on them, and administrators watch performance. Built with **Python Flask**, **SQLite**, **Bootstrap 5**
 and **Chart.js**. Everything (Bootstrap, icons, charts) is bundled in `static/`, so it works on a LAN
-without internet.
+without internet. The app is served over **HTTPS**.
 
 ## Quick start (Windows PowerShell)
 
@@ -16,13 +16,16 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Open <http://127.0.0.1:5000>. Other computers on the same network use `http://<your-PC-IP>:5000`
+Open <https://127.0.0.1:5000>. Other computers on the same network use `https://<your-PC-IP>:5000`
 (find the IP with `ipconfig`; allow Python through the Windows firewall if asked).
+
+The certificate in `certs/` is self-signed, so the browser shows a warning the first time. Click
+**Advanced**, then **Proceed** to continue.
 
 Optional:
 
 ```powershell
-python seed_demo.py              # demo users + 12 tickets (great for screenshots)
+python seed_demo.py              # demo users + 12 tickets
 python -m unittest tests -v      # run the automated test cases
 ```
 
@@ -37,8 +40,6 @@ pip install playwright
 playwright install chromium
 python capture_screenshots.py
 ```
-
-The images appear in `docs\screenshots\` (the report's Appendix A lists where each one goes).
 
 ## Logins
 
@@ -61,9 +62,10 @@ flow, log troubleshooting steps, attach files and write resolution details.
 **Administrators** assign / reassign tickets (or auto-assign to the least busy technician), change priority,
 manage users (create, change role, reset password, deactivate), edit system settings and see reports.
 
-Also included: show/hide password button on every password box, ticket history timeline, search and filters (text, status, priority, category, technician,
-overdue) with sorting and pagination, SLA targets and overdue tracking, in-app notifications, reports with
-charts and CSV export, profile page with password change, light/dark theme and a responsive layout.
+Also included: show/hide password button on every password box, ticket history timeline, search and filters
+(text, status, priority, category, technician, overdue) with sorting and pagination, SLA targets and overdue
+tracking, in-app notifications, reports with charts and CSV export, profile page with password change,
+light/dark theme and a responsive layout.
 
 ### Ticket life cycle
 
@@ -95,6 +97,7 @@ seed_demo.py        demo data
 tests.py            19 automated test cases
 capture_screenshots.py   takes the report screenshots automatically (Playwright)
 requirements.txt
+certs/              TLS certificate and key used for HTTPS
 templates/          Jinja pages (base, dashboard, tickets, reports, admin ...)
 static/             css/app.css, css/fx.css, js/app.js, js/fx.js, vendor/ (Bootstrap, icons, Chart.js - offline)
 docs/schema.sql     database schema
@@ -131,9 +134,11 @@ docker compose up --build
 
 Passwords are hashed, forms have CSRF protection, uploads are restricted by type and size and are only served
 to people allowed to see the ticket, login is rate limited (5 failures locks that email+IP for 5 minutes),
-and role checks run on the server for every action. The server speaks plain **HTTP**, so passwords and
-cookies are readable on the network (you can show this in Wireshark). A real deployment would sit behind
-HTTPS (for example nginx with a TLS certificate).
+and role checks run on the server for every action. The server uses **HTTPS** with a TLS certificate stored
+in `certs/`, so passwords and cookies are encrypted while travelling over the network (in Wireshark the
+traffic appears as encrypted TLS, not readable text). The certificate is self-signed for the lab, so browsers
+show a warning. A real deployment would use a certificate from a trusted authority (for example Let's Encrypt
+behind nginx).
 
 ## Test cases
 
