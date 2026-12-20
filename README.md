@@ -80,6 +80,13 @@ Open -> Assigned -> In Progress -> Resolved -> Closed
 
 Critical 4 h, High 8 h, Medium 24 h, Low 72 h.
 
+## Motion and sound effects
+
+The interface has a few small animations and optional sound effects (`static/css/fx.css`, `static/js/fx.js`).
+
+- **Motion:** the dashboard and login screen animate in, stat numbers count up, the bell rings once when there are unread notifications, overdue tickets pulse gently, buttons show a spinner after a form is sent, and switching theme crossfades. Turned off automatically when the system "reduce motion" setting is on.
+- **Sound:** four soft, single-note sounds made in the browser (no audio files): a bell for a new notification, a short confirmation tone when something is saved or created, a low tone for an error, and a quiet tap when a star rating is picked. There is no sound on ordinary button clicks. They are **off by default**. Click the speaker icon in the top bar (or "Sound effects" on the login page) to switch them on; the choice is remembered in the browser.
+
 ## Project structure
 
 ```
@@ -89,7 +96,7 @@ tests.py            19 automated test cases
 capture_screenshots.py   takes the report screenshots automatically (Playwright)
 requirements.txt
 templates/          Jinja pages (base, dashboard, tickets, reports, admin ...)
-static/             css/app.css, js/app.js, vendor/ (Bootstrap, icons, Chart.js - offline)
+static/             css/app.css, css/fx.css, js/app.js, js/fx.js, vendor/ (Bootstrap, icons, Chart.js - offline)
 docs/schema.sql     database schema
 docs/Project_Report.docx, docs/Project_Presentation.pptx   report and slides
 docs/TEST_CASES.md  test case table; docs/diagrams/  ER, architecture and life-cycle images

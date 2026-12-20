@@ -9,6 +9,8 @@
   <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/fx.css') }}" rel="stylesheet">
+  <script>try{document.documentElement.setAttribute('data-sound',localStorage.getItem('hd-sound')==='on'?'on':'off')}catch(e){}</script>
 </head>
 <body>
 <div class="auth-wrap">
@@ -31,11 +33,15 @@
         <div class="alert alert-{{ c }} py-2 small">{{ m }}</div>{% endfor %}
       {% endwith %}
       {% block form %}{% endblock %}
-      <div class="text-center mt-3"><button class="btn btn-sm btn-link text-muted theme-toggle" id="themeToggle" type="button"><i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i> Switch theme</button></div>
+      <div class="text-center mt-3">
+        <button class="btn btn-sm btn-link text-muted theme-toggle" id="themeToggle" type="button"><i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i> Switch theme</button>
+        <button class="btn btn-sm btn-link text-muted sound-toggle" type="button" aria-pressed="false"><i class="bi bi-volume-mute"></i><i class="bi bi-volume-up"></i> Sound effects</button>
+      </div>
     </div>
   </section>
 </div>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fx.js') }}"></script>
 </body>
 </html>

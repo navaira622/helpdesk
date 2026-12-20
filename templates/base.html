@@ -9,6 +9,8 @@
   <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/fx.css') }}" rel="stylesheet">
+  <script>try{document.documentElement.setAttribute('data-sound',localStorage.getItem('hd-sound')==='on'?'on':'off')}catch(e){}</script>
 </head>
 <body>
 {% set ep = request.endpoint or '' %}
@@ -30,9 +32,10 @@
       {% endif %}
     </ul>
     <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+      <button class="nav-icon-btn sound-toggle" type="button" title="Sound effects: off" aria-pressed="false"><i class="bi bi-volume-mute"></i><i class="bi bi-volume-up"></i></button>
       <button class="nav-icon-btn theme-toggle" id="themeToggle" type="button" title="Switch light / dark"><i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i></button>
       <div class="dropdown">
-        <button class="nav-icon-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" title="Notifications"><i class="bi bi-bell{{ '-fill' if unread_count }}"></i>{% if unread_count %}<span class="dot">{{ unread_count if unread_count < 100 else '99+' }}</span>{% endif %}</button>
+        <button class="nav-icon-btn" id="bellBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" title="Notifications"><i class="bi bi-bell{{ '-fill' if unread_count }}"></i>{% if unread_count %}<span class="dot">{{ unread_count if unread_count < 100 else '99+' }}</span>{% endif %}</button>
         <div class="dropdown-menu dropdown-menu-end note-menu">
           <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
             <b>Notifications</b>
@@ -64,7 +67,8 @@
     </div>
   </div>
   {% else %}
-  <button class="nav-icon-btn theme-toggle ms-auto" id="themeToggle" type="button"><i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i></button>
+  <button class="nav-icon-btn sound-toggle ms-auto" type="button" title="Sound effects: off" aria-pressed="false"><i class="bi bi-volume-mute"></i><i class="bi bi-volume-up"></i></button>
+  <button class="nav-icon-btn theme-toggle ms-2" id="themeToggle" type="button"><i class="bi bi-moon-stars"></i><i class="bi bi-sun"></i></button>
   {% endif %}
 </nav>
 <main class="container my-4">
@@ -82,6 +86,7 @@
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script src="{{ url_for('static', filename='js/fx.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

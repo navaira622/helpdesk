@@ -38,6 +38,8 @@ app.config["SECRET_KEY"] = load_secret_key()
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("HELPDESK_DB", "sqlite:///helpdesk.db")
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024          # 5 MB uploads
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.path.exists(
+    os.path.join(os.path.dirname(__file__), "certs", "cert.pem"))
 app.config["UPLOAD_FOLDER"] = os.environ.get("HELPDESK_UPLOADS",
                                              os.path.join(app.instance_path, "uploads"))
 
@@ -1126,9 +1128,32 @@ with app.app_context():
                             password_hash=generate_password_hash("admin123"),
                             role="admin"))
         db.session.commit()
-
 if __name__ == "__main__":
-    # The Werkzeug debugger lets anyone on the network run code, so debug is opt-in.
-    app.run(host=os.environ.get("HELPDESK_HOST", "0.0.0.0"),
-            port=int(os.environ.get("PORT", 5000)),
-            debug=os.environ.get("HELPDESK_DEBUG") == "1")
+    import threading
+    import webbrowser
+
+    cert = os.path.join(os.path.dirname(__file__), "certs", "cert.pem")
+    key = os.path.join(os.path.dirname(__file__), "certs", "key.pem")
+    want_https = os.environ.get("HELPDESK_HTTPS", "1") != "0"
+    ssl_ctx = (cert, key) if want_https and os.path.exists(cert) and os.path.exists(key) else None
+    app.config["SESSION_COOKIE_SECURE"] = bool(ssl_ctx)
+    host = os.environ.get("HELPDESK_HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", 5000))
+    debug = os.environ.get("HELPDESK_DEBUG") == "1"
+
+    if os.environ.get("WERKZEUG_RUN_MAIN") != "true" and not os.environ.get("HELPDESK_NO_BROWSER"):
+        scheme = "https" if ssl_ctx else "http"
+        threading.Timer(1.5, webbrowser.open, args=(f"{scheme}://127.0.0.1:{port}",)).start()
+
+    if ssl_ctx:
+        from cheroot.wsgi import Server
+        from cheroot.ssl.builtin import BuiltinSSLAdapter
+        server = Server((host, port), app)
+        server.ssl_adapter = BuiltinSSLAdapter(cert, key)
+        print(f"Running on https://127.0.0.1:{port} and https://<your-PC-IP>:{port}")
+        try:
+            server.start()
+        except KeyboardInterrupt:
+            server.stop()
+    else:
+        app.run(host=host, port=port, debug=debug, threaded=True)

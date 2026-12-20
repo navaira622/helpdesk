@@ -1,0 +1,67 @@
+/* ===== Motion + sound toggle (loaded after app.css) =====
+   Rules: one orchestrated entrance, motion that answers an action,
+   and a few attention cues. Everything animated lives inside the
+   no-preference block, so "reduce motion" users get a calm version. */
+
+/* sound toggle: same icon-swap pattern as the theme toggle */
+.sound-toggle .bi-volume-up { display: none; }
+html[data-sound="on"] .sound-toggle .bi-volume-up { display: inline; }
+html[data-sound="on"] .sound-toggle .bi-volume-mute { display: none; }
+.stat-card .num { font-variant-numeric: tabular-nums; }
+
+/* button spinner state set by fx.js after a form is submitted */
+.btn.fx-busy { pointer-events: none; opacity: .85; }
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* 1. page entrance: pages fade in; dashboard + login get the staggered rise */
+  @keyframes fxFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fxRise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+  }
+  main.container { animation: fxFade .22s ease-out; }
+  /* "backwards" so the hover lift on stat cards still works afterwards */
+  .fx-rise { animation: fxRise .55s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: var(--fx-d, 0ms); }
+
+  /* 2. actions: buttons answer a press, flash messages drop in, theme crossfades */
+  .btn { transition: color .15s, background-color .15s, border-color .15s, box-shadow .15s, transform .12s ease; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  @keyframes fxDrop {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .alert.auto-dismiss, .auth-form .alert { animation: fxDrop .35s cubic-bezier(.2, .7, .2, 1); }
+  html.fx-theming *, html.fx-theming *::before, html.fx-theming *::after {
+    transition: background-color .35s ease, color .35s ease, border-color .35s ease, box-shadow .35s ease !important;
+  }
+  /* star rating: the chosen star pops */
+  @keyframes fxPop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  .stars label.fx-pop { animation: fxPop .32s ease-out; }
+
+  /* 3. attention: bell rings once when there is something unread, overdue pills breathe */
+  @keyframes fxRing {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); }
+    45% { transform: rotate(10deg); } 60% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); }
+  }
+  .nav-icon-btn.fx-ring .bi-bell-fill { display: inline-block; transform-origin: 50% 12%; animation: fxRing .9s ease-in-out; }
+  @keyframes fxBreathe {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, .35); }
+    50%      { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+  }
+  .pill-overdue { animation: fxBreathe 2.6s ease-in-out infinite; }
+
+  /* 4. login screen: slow drifting shapes and a gently moving gradient */
+  @keyframes fxDrift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(-28px, 22px) scale(1.08); }
+  }
+  @keyframes fxGradient {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 100% 50%; }
+  }
+  .auth-hero { background-size: 180% 180%; animation: fxGradient 16s ease-in-out infinite alternate; }
+  .auth-hero .blob { animation: fxDrift 11s ease-in-out infinite alternate; }
+  .auth-hero .blob + .blob { animation-duration: 15s; animation-direction: alternate-reverse; }
+}
